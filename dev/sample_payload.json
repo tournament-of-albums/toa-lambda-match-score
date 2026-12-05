@@ -1,0 +1,11 @@
+{
+  "model": "sym-pl",
+  "sd": 1.5,
+  "unit_win_prob": 0.9,
+  "matches": [
+    {"match_id": "1", "order": ["a", "b", "c", "d", "e"]},
+    {"match_id": "2", "order": ["c", "f", "a", "g"]},
+    {"match_id": "3", "order": ["g", "b", "d"]}
+  ],
+  "initial_scores": [{"id": "a", "score": 0.386}]
+}
