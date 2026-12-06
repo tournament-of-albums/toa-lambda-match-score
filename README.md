@@ -109,7 +109,7 @@ each block. That limit is no reason to reject a match: every model accepts every
 
 The fit maximizes
 
-$$\mathrm{of}(\mathbf{score}) = -\frac{1}{2\,\mathrm{sd}^2}\sum_i \mathrm{score}_i^2 + \sum_{\text{matches}} \ell(\lambda \cdot \mathbf{score})$$
+$$\mathrm{of}(\mathbf{score}) = -\frac{1}{2\mathrm{sd}^2}\sum_i \mathrm{score}_i^2 + \sum_{\text{matches}} \ell(\lambda \cdot \mathbf{score})$$
 
 with an analytic gradient, using scipy's L-BFGS-B. No constraint is needed. Every model is
 unchanged when the same constant is added to all scores, and the prior's gradient sums to
@@ -160,7 +160,7 @@ A single factor keeps robustness proportional to the curvature, whatever mix of 
 sizes an album played. That gives it a concrete reading: roughly, an album's score has
 standard error
 
-$$\frac{1}{\sqrt{1/\mathrm{sd}^2 + \lambda^2 \, r_i / 4}}$$
+$$\frac{1}{\sqrt{1/\mathrm{sd}^2 + \lambda^2 r_i / 4}}$$
 
 A factor that depended on match size, so that a perfect match of any size counted 1,
 would add 4- and 5-album contributions in different units and lose this reading.
