@@ -151,7 +151,7 @@ L-BFGS-B's stop on small relative improvement is switched off. A fit that falls 
 The gradient test can't tell a saddle point from a maximum. On data that are symmetric under some relabeling of albums, a symmetric start keeps every step symmetric and can stop on a saddle. So an album without a starting score starts not at exactly 0 but at a small offset, within 0.01 (`START_JITTER`), fixed by a hash of its id. That breaks any symmetry from the first step and keeps fits deterministic.
 
 ### `sym-pl` and log-concavity
-`sym-pl` is the only non-log-concave model supported. Because it is not log-concave, the objective can have saddle points and multiple maxima. Experimentally, this does not happen with realistic data, but it is possible, especially with extreme upsets.
+`sym-pl` is the only non-log-concave model supported. Because it is not log-concave, the objective can have saddle points and multiple maxima. Experimentally, this does not seem to happen with realistic data, but it is possible, especially with extreme upsets.
 
 Here is a toy example: Suppose there are three albums, A, B, and C.  The tournament consists entirely of:
 
