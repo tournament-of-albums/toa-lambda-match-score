@@ -60,8 +60,17 @@ def make_objective(
 
 
 # A fit counts as converged when no score's gradient exceeds this. Scores are
-# reported to 3 decimals, and the objective's curvature in each score is at least
-# 1/sd^2, so a gradient this small moves no score by anywhere near 0.001.
+# reported to 3 decimals. Near a maximum, the gradient is about the curvature
+# times the distance from it, so a gradient this small leaves every score within
+# 0.001 unless the curvature there is below 10^-3. For pl and adjacent-bt, which
+# are log-concave, the curvature in each score is at least the prior's 1/sd^2.
+# sym-pl has no such floor: after an upset a match can curve the wrong way, so
+# only the matches' total, with the prior's, keeps the curvature positive at a
+# maximum. On the real data it is nowhere near 10^-3.
+#
+# The test is on the gradient alone, so it would also pass at a saddle point,
+# which sym-pl's objective can have. score_fn's start offsets keep a fit off
+# the saddles that symmetric data create.
 GRADIENT_TOLERANCE = 1e-6
 
 # Extra L-BFGS-B runs from the last result if the gradient test fails. A fresh

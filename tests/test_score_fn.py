@@ -3,7 +3,7 @@ import pytest
 
 from match_score import fit as fit_module
 from match_score.models import MODELS
-from match_score.score_fn import score
+from match_score.score_fn import START_JITTER, score, start_offset
 
 # toa-lambda-score's golden test data (tests/test_score_fn.py there), with each
 # pairwise result as a 2-album match. Every model is Bradley-Terry at n = 2, so
@@ -103,10 +103,50 @@ def capture_x0(monkeypatch):
     return captured
 
 
-def test_unseeded_start_is_zero(monkeypatch):
+def test_unseeded_start_is_a_small_offset_from_the_id(monkeypatch):
     captured = capture_x0(monkeypatch)
     score(MATCHES, "sym-pl", 1.5, UWP)
-    assert (captured["x0"] == 0).all()
+    x0 = captured["x0"]
+    offsets = np.array([start_offset(a) for a in "abcdefgh"])
+    assert x0 == pytest.approx(offsets - offsets.mean())
+    assert np.abs(offsets).max() <= START_JITTER
+    assert len(set(offsets)) == len(offsets)  # no two albums start level
+
+
+def test_start_offset_is_stable():
+    """Fits are reproducible only if the offset never changes for an id."""
+    assert start_offset("a") == start_offset("a")
+    assert start_offset("a") != start_offset("b")
+
+
+# Data symmetric under swapping w and l and negating every score: sym-pl gives
+# P(order; s) = P(reversed order; -s), and reversing w > m > l then swapping w
+# and l gives w > m > l back. l beats w 60-1, so their gap is pinned wide, and m
+# can sit either near w or near l: two maxima, mirror images of each other,
+# with a saddle at m = 0 between them. A start at exactly 0 is symmetric, so
+# every step stays symmetric and the fit stops on the saddle.
+SADDLE_MATCHES = (
+    [{"match_id": "t", "order": ["w", "m", "l"]}]
+    + [{"match_id": f"lw{i}", "order": ["l", "w"]} for i in range(60)]
+    + [{"match_id": "wl", "order": ["w", "l"]}]
+)
+
+
+def test_cold_start_avoids_the_saddle():
+    scores = {r["id"]: r["score"] for r in score(SADDLE_MATCHES, "sym-pl", 1.5, UWP)}
+    assert abs(scores["m"]) == pytest.approx(0.288, abs=0.002)
+
+
+def test_the_saddle_exists_at_an_exactly_zero_start():
+    """Guards the test above: without the offsets the fit lands on the saddle."""
+    albums = ["l", "m", "w"]
+    index = {a: i for i, a in enumerate(albums)}
+    orders = [[index[a] for a in m["order"]] for m in SADDLE_MATCHES]
+    objective = fit_module.make_objective(
+        MODELS["sym-pl"], fit_module.group_by_size(orders), 3, 1.5, np.log(9)
+    )
+    res = fit_module.fit(objective, np.zeros(3))
+    assert res.x[index["m"]] == pytest.approx(0.0, abs=1e-6)
 
 
 def test_seed_is_recentered_and_unknown_ids_ignored(monkeypatch):
@@ -116,7 +156,8 @@ def test_seed_is_recentered_and_unknown_ids_ignored(monkeypatch):
     x0 = captured["x0"]
     assert x0.sum() == pytest.approx(0.0)
     assert x0[0] - x0[1] == pytest.approx(1.0)  # gaps are kept
-    assert x0[2] == pytest.approx(x0[3])  # unseeded albums start level
+    # unseeded albums keep their offsets' gap
+    assert x0[2] - x0[3] == pytest.approx(start_offset("c") - start_offset("d"))
 
 
 def test_sym_pl_fit_does_not_depend_on_the_start():

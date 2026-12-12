@@ -32,7 +32,7 @@ that Lambda's output exactly.
 | `model` | `adjacent-bt`, `pl` or `sym-pl` (see [Models](#models)). Falls back to the `MODEL` env var. |
 | `sd` | A number > 0. Falls back to the `SD` env var. |
 | `unit_win_prob` | A number strictly between 0.5 and 1. Falls back to the `UNIT_WIN_PROB` env var. |
-| `initial_scores` | Optional starting values, in the same shape the response returns. Ids that play in no match are ignored, albums without one start at 0, and the values are recentered to sum to 0. A repeated id is an error. |
+| `initial_scores` | Optional starting values, in the same shape the response returns. Ids that play in no match are ignored, albums without one start within 0.01 of 0 (an offset fixed by the album id; see [Fitting](#fitting)), and the values are recentered to sum to 0. A repeated id is an error. |
 
 ## Response
 
@@ -128,9 +128,17 @@ result, up to twice (`RESTARTS`). One that fails after that raises an error, whi
 surfaces as a Lambda `FunctionError`.
 
 `sym-pl` is not log-concave: ℓ can curve upward in some directions after an upset (see
-[Robustness](#robustness)). So in principle the objective could have more than one local
-maximum. On the real data so far, fits from random starts all agree;
-`dev/compare_adjacent_bt.py` checks this.
+[Robustness](#robustness)). So the objective can have more than one local maximum, and
+saddle points. Constructed data show it: albums w, m and l, where l beats w 60–1 head to
+head and w ≻ m ≻ l in one 3-album match, have two maxima, with m either near w or near l.
+On the real data so far, fits from random starts all agree; `dev/compare_adjacent_bt.py`
+checks this.
+
+The gradient test above can't tell a saddle from a maximum. Data that are symmetric under
+some relabeling of albums have a saddle at a symmetric point, and a symmetric start would
+stop there: every step stays symmetric. So an album without a starting score starts not
+at exactly 0 but at a small offset, within 0.01 (`START_JITTER`), fixed by a hash of its
+id. That breaks any symmetry from the first step and keeps fits deterministic.
 
 ## Robustness
 
